@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NERC Live Standings</title>
+<meta name="claude:search" content="Live ICPC contest standings viewer for nerc.itmo.ru scoreboards. Search, filter by university, solved count or medal, pin and tag teams, see problem analytics and first-to-solve. Looks like a dark DOMjudge or CLIST scoreboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#1f2630;--bd:#2b3340;--tx:#e6edf3;--mu:#8b97a6;--ok:#10b981;--okb:#0b3b2e;--bad:#ef4444;--badb:#3a1a1f;--am:#f59e0b;--ac:#6ea8fe;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root[data-theme=light]{--bg:#f5f6f8;--bg2:#fff;--bg3:#eceff3;--bd:#d5dae1;--tx:#18202b;--mu:#5d6978;--okb:#d4f3e6;--badb:#fde2e4;--ac:#1d5fd1;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px Inter,system-ui,sans-serif}
+.mono,td.n,.c small{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg2);border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg2);z-index:30}
+h1{font-size:15px;margin:0 8px 0 0}
+button,input,select{font:inherit;color:var(--tx);background:var(--bg3);border:1px solid var(--bd);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button:focus-visible,input:focus-visible{outline:2px solid var(--ac)}
+.live{display:flex;align-items:center;gap:6px;font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);animation:p 1.4s infinite}.paused .dot{background:var(--mu);animation:none}
+@keyframes p{50%{opacity:.25}}
+.mu{color:var(--mu)}.sp{flex:1}
+main{padding:10px 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bar input[type=search]{flex:1;min-width:160px}input[type=number]{width:56px}
+.pill{border-radius:99px;padding:3px 10px;font-size:12px}.pill.on{background:var(--ac);border-color:var(--ac);color:#fff}
+details.dd{position:relative}details.dd>div{position:absolute;z-index:15;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:8px;max-height:280px;overflow:auto;width:260px}
+details.dd label{display:flex;gap:6px;padding:2px 0}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}.pc{min-width:118px;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;font-size:12px}
+.pc b{font-size:15px}.pb{height:4px;background:var(--bg3);margin:4px 0;border-radius:2px}.pb i{display:block;height:100%;background:var(--ok);border-radius:2px}
+.wrap{overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--bd);border-radius:8px;max-width:100%}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+th{position:sticky;top:0;z-index:5;background:var(--bg3);padding:6px 8px;text-align:center;white-space:nowrap;font-weight:600;cursor:pointer}
+td{padding:4px 6px;border-top:1px solid var(--bd);text-align:center;background:var(--bg2)}
+.rk{position:sticky;left:0;width:64px;min-width:64px;white-space:nowrap;z-index:3}.tm{position:sticky;left:64px;width:210px;min-width:210px;text-align:left!important;z-index:3;cursor:pointer}@media(max-width:700px){.tm{width:150px;min-width:150px}.tm div{max-width:130px!important}}
+th.rk,th.tm{z-index:8}
+tr:hover td.rk,tr:hover td.tm{background:var(--bg3)}
+.tm div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}.tm small{color:var(--mu)}
+.c{min-width:58px;line-height:1.15}.c small{display:block;font-size:11px;opacity:.85}
+.ok{background:var(--okb);color:var(--ok);font-weight:600}.fts{background:var(--ok);color:#fff}.fail{background:var(--badb);color:var(--bad)}.fz{background:var(--am);color:#111;animation:p 1.2s infinite}
+.fl-ok{animation:fo 12s}.fl-bad{animation:fb 12s}
+@keyframes fo{0%,80%{box-shadow:inset 0 0 0 2px #34d399;background:#059669;color:#fff}}@keyframes fb{0%,80%{box-shadow:inset 0 0 0 2px #f87171;background:#b91c1c;color:#fff}}
+.mv{font-size:11px}.up{color:var(--ok)}.dn{color:var(--bad)}
+.tag{display:inline-block;border-radius:4px;padding:0 5px;font-size:11px;color:#fff;margin-right:3px}
+.star{cursor:pointer;color:var(--mu)}.star.on{color:var(--am)}
+.lbl td{background:var(--bg3);text-align:left;font-weight:600;color:var(--am)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--bg2);border-left:1px solid var(--bd);z-index:50;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px;overflow:auto;transform:translateX(105%);transition:transform .2s}
+#drawer.open{transform:none}
+.modal{position:fixed;inset:0;background:#0009;z-index:60;display:none;align-items:center;justify-content:center;padding:12px}.modal.open{display:flex}
+.modal>div{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:14px;width:min(520px,100%);display:flex;flex-direction:column;gap:8px}
+.modal input[type=text],textarea{width:100%}textarea{height:160px;font:12px monospace;background:var(--bg3);color:var(--tx);border:1px solid var(--bd);border-radius:6px}
+#msg{font-size:12px;color:var(--am)}
+.tl{display:flex;justify-content:space-between;border-bottom:1px solid var(--bd);padding:3px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header id="hd">
+<h1>NERC standings</h1>
+<span class="live"><span class="dot"></span>LIVE</span>
+<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="var(--bd)" stroke-width="3"/><circle id="ring" cx="11" cy="11" r="9" fill="none" stroke="var(--ac)" stroke-width="3" stroke-dasharray="56.5" transform="rotate(-90 11 11)"/></svg>
+<span class="mono mu" id="cd">20s</span><span class="mono mu" id="up"></span>
+<span class="sp"></span>
+<button data-a="refresh">Refresh now</button><button data-a="pause" id="pb">Pause</button>
+<button data-a="paste">Paste HTML</button><button data-a="settings">Settings</button><button data-a="theme">Theme</button>
+</header>
+<main>
+<div id="msg"></div>
+<details open><summary class="mu">Problem analytics</summary><div class="strip" id="strip"></div></details>
+<div class="bar">
+<input type="search" id="q" placeholder="Search team, university, surname, rank">
+<details class="dd"><summary class="mu" style="cursor:pointer;padding:5px">Universities</summary><div><input type="search" id="uq" placeholder="Find university" style="width:100%"><div id="ul"></div></div></details>
+<span class="mu">Solved</span><input type="number" id="mn" min="0" value="0"><input type="number" id="mx" min="0" value="26">
+<span id="aw"></span>
+</div>
+<div class="bar" id="tg"></div>
+<div class="bar"><button data-a="export">Export tags</button><label class="mu">Import <input type="file" id="imp" accept=".json" style="width:150px"></label><span class="mu" id="cnt"></span></div>
+<div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+</main>
+<aside id="drawer"></aside>
+<div class="modal" id="m-set"><div><b>Settings</b>
+<label>Standings URL (any nerc.itmo.ru page)<input type="text" id="s-url"></label>
+<label>Custom proxy prefix, for example your Cloudflare Worker URL ending in ?url=<input type="text" id="s-px"></label>
+<div><button data-a="saveset">Save and fetch</button> <button data-a="close">Close</button></div></div></div>
+<div class="modal" id="m-paste"><div><b>Paste HTML or load a local file</b>
+<textarea id="p-ta" placeholder="Paste the standings page source here"></textarea>
+<input type="file" id="p-file" accept=".html,.htm">
+<div><button data-a="loadpaste">Load</button> <button data-a="close">Close</button></div></div></div>
+<script>
+const URL0='https://nerc.itmo.ru/archive/2026/standings.html',LS='nercst',$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let st={};try{st=JSON.parse(localStorage.getItem(LS))||{}}catch{}
+const D={tags:st.tags||[{id:'t1',name:'Rivals',color:'#ef4444'},{id:'t2',name:'Favorites',color:'#d97706'},{id:'t3',name:'Watch',color:'#0ea5e9'}],ta:st.ta||{},pins:st.pins||[],url:st.url||URL0,proxy:st.proxy||'',theme:st.theme||'dark'};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(D))}catch{}};
+document.documentElement.dataset.theme=D.theme;
+const S={teams:[],probs:[],prev:null,flash:{},mv:{},q:'',unis:new Set(),min:0,max:26,aw:'All',tag:'',pf:null,paused:false,next:0,open:null,upd:null};
+// ---------- sample data ----------
+function sample(){const T=[['SPb ITMO','Log’N’Roll','Ivanov, Petrov, Sidorov','Gold',['+ 17:58','+1 44:10','+ 61:02','+ 95:31','-2','+3 180:12','+ 33:40','-1']],
+['St. Petersburg SU','Neon Cats','Khisamutdinov, Savinov, Mishukov','Gold',['+ 21:30','+ 52:44','+2 120:09','+ 88:15','+ 140:03','-4','+ 70:20','.']],
+['MSU','Bit Flippers','Orlov, Smirnov, Volkov','Silver',['+ 25:11','+ 40:12','-1','+ 150:44','+ 170:00','.','+1 99:01','?']],
+['SPb ITMO','Segment Tree Huggers','Lee, Kim, Park','Silver',['+ 30:05','+ 65:30','+ 130:12','-3','.','.','+ 111:11','.']],
+['MIPT','Off By One','Egorov, Belov, Fedorov','Bronze',['+ 35:41','+1 77:20','-2','.','.','.','+ 140:58','?2']],
+['St. Petersburg SU','Wrong Answer','Popov, Kuznetsov, Lebedev','Bronze',['+ 50:00','+ 100:10','.','.','.','.','-1','.']],
+['Baku State U','Caspian Coders','Aliyev, Mammadov, Hasanov','Q',['+ 60:15','-1','.','.','.','.','.','.']],
+['HSE','Null Pointers','Titov, Sokolov, Morozov','',['-3','.','.','.','.','.','.','.']]];
+const hd=['Rank','Team','=','Time',...'ABCDEFGH'.split(''),'Awards'];
+const rows=T.map((t,i)=>{const s=t[5].filter(x=>x[0]=='+').length,pen=t[5].reduce((a,x)=>{const m=x.match(/(\d+):/);return a+(m?+m[1]:0)},0);
+return `<tr><td>${i+1}</td><td>${t[0]}: ${t[1]} (${t[2]})</td><td>${s}</td><td>${pen}</td>${t[5].map(x=>`<td>${x}</td>`).join('')}<td>${t[3]}</td></tr>`}).join('');
+return `<table><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table>`}
+// ---------- parsing ----------
+function pc(t){let m;
+if(m=t.match(/^\+\s*(\d+)?\s*(\d+):(\d+)/))return{s:'solved',a:(+m[1]||0)+1,n:+m[1]||0,t:+m[2]+m[3]/60,txt:m[2]+':'+m[3]};
+if(t[0]=='+'){m=t.match(/\d+/);return{s:'solved',a:(m?+m[0]:0)+1,n:m?+m[0]:0,t:null,txt:''}}
+if(m=t.match(/^-\s*(\d+)/))return{s:'failed',a:+m[1],n:+m[1]};
+if(m=t.match(/^\?\s*(\d+)?/))return{s:'frozen',a:+m[1]||1,n:+m[1]||0};
+return{s:'untried',a:0,n:0}}
+function parse(html){
+const d=new DOMParser().parseFromString(html,'text/html');
+const tb=[...d.querySelectorAll('table')].filter(t=>!t.querySelector('table')&&/team/i.test(t.textContent)&&t.rows.length>2).sort((a,b)=>b.rows.length-a.rows.length)[0];
+if(!tb)throw Error('No standings table found');
+const rs=[...tb.rows],hi=Math.max(0,rs.findIndex(r=>[...r.children].some(c=>/^team/i.test(c.textContent.trim()))));
+const tx=c=>c.textContent.replace(/\s+/g,' ').trim(),H=[...rs[hi].children].map(tx);
+const ix={rank:Math.max(0,H.findIndex(h=>/^(rank|place|#)$/i.test(h))),team:(i=>i<0?1:i)(H.findIndex(h=>/team/i.test(h))),sol:H.findIndex(h=>h==='='||/solved/i.test(h)),time:H.findIndex(h=>/^(time|penalty)$/i.test(h)),aw:H.findIndex(h=>/award|medal|^q$/i.test(h))};
+const probs=H.map((h,i)=>/^[A-Z]$/.test(h)?{l:h,i}:null).filter(Boolean),teams=[];
+for(const r of rs.slice(hi+1)){const c=[...r.children].map(tx);if(c.length<H.length-1||!c[ix.team])continue;
+const raw=c[ix.team],m=raw.match(/^(.*?):\s*(.*?)\s*\((.*)\)\s*$/);
+const T={key:raw,raw,uni:m?m[1]:'',teamName:m?m[2]:raw,members:m?m[3].split(/,\s*/):[],rank:parseInt(c[ix.rank])||teams.length+1,solved:parseInt(c[ix.sol])||0,pen:c[ix.time]||'0',award:ix.aw>=0?c[ix.aw]:'',cells:{}};
+if(!m){const p=raw.match(/^(.*?)\s*\((.*)\)\s*$/);if(p){T.teamName=p[1];T.members=p[2].split(/,\s*/)}}
+probs.forEach(p=>T.cells[p.l]=pc(c[p.i]||''));teams.push(T)}
+if(!teams.length)throw Error('Standings table is empty');
+probs.forEach(p=>{let b=1e9,w=null;teams.forEach(t=>{const x=t.cells[p.l];if(x.s=='solved'&&x.t!=null&&x.t<b){b=x.t;w=t}});p.fts=w;p.ftsT=w?b:null;if(w)w.cells[p.l].fts=true});
+const cnt={};teams.forEach(t=>{t.ur=(cnt[t.uni]=(cnt[t.uni]||0)+1)});
+return{teams,probs}}
+function ingest(html,src){const r=parse(html),now=Date.now();
+if(S.prev)r.teams.forEach(t=>{const p=S.prev[t.key];if(!p)return;if(p.rank!==t.rank)S.mv[t.key]={d:p.rank-t.rank,x:now+12e3};
+r.probs.forEach(pr=>{const a=p.cells[pr.l],b=t.cells[pr.l];if(!a)return;
+if(b.s=='solved'&&a.s!='solved')S.flash[t.key+pr.l]={c:'fl-ok',x:now+12e3};else if(b.s=='failed'&&b.a>a.a)S.flash[t.key+pr.l]={c:'fl-bad',x:now+12e3}})});
+S.prev={};r.teams.forEach(t=>S.prev[t.key]={rank:t.rank,cells:t.cells});
+S.teams=r.teams;S.probs=r.probs;S.upd=new Date();drawStatic();draw();$('#up').textContent='Last updated: '+S.upd.toTimeString().slice(0,8);setTimeout(draw,12100)}
+// ---------- fetching ----------
+async function get(u){const e=encodeURIComponent(u),chain=[u,'https://api.allorigins.win/raw?url='+e+'&_t='+Date.now(),'https://api.cors.lol/?url='+e];
+if(D.proxy)chain.push(D.proxy+(D.proxy.includes('?')?e:u));let err;
+for(const x of chain){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),8000),r=await fetch(x,{signal:c.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw Error(r.status);
+const b=await r.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1251').decode(b)}
+parse(t);return t}catch(e){err=e}}
+throw err||Error('all sources failed')}
+async function load(){S.next=Date.now()+2e4;try{ingest(await get(D.url));$('#msg').textContent=''}catch(e){$('#msg').textContent='Could not fetch live data ('+e.message+'). Showing the last data. Add a proxy in Settings or use Paste HTML.'}}
+// ---------- filtering ----------
+const med=t=>{const a=t.award.toLowerCase();return/gold/.test(a)?'Gold':/silver/.test(a)?'Silver':/bronze/.test(a)?'Bronze':''};
+function pass(t){const q=S.q.trim().toLowerCase();
+if(q&&!(t.teamName+' '+t.uni+' '+t.members.join(' ')+' '+t.raw).toLowerCase().includes(q)&&String(t.rank)!==q)return 0;
+if(S.unis.size&&!S.unis.has(t.uni))return 0;if(t.solved<S.min||t.solved>S.max)return 0;
+if(S.aw=='Qualified (Q)'&&!/^q|qualif/i.test(t.award.trim()))return 0;
+if(['Gold','Silver','Bronze'].includes(S.aw)&&med(t)!=S.aw)return 0;
+if(S.aw=='First-to-Solve'&&!Object.values(t.cells).some(c=>c.fts))return 0;
+if(S.tag&&!(D.ta[t.key]||[]).includes(S.tag))return 0;
+if(S.pf&&S.pf.m=='solved'&&t.cells[S.pf.l].s!='solved')return 0;return 1}
+// ---------- rendering ----------
+const tagH=t=>(D.ta[t.key]||[]).map(id=>D.tags.find(x=>x.id==id)).filter(Boolean).map(x=>`<span class="tag" style="background:${x.color}">${esc(x.name)}</span>`).join('');
+function row(t){const m=S.mv[t.key],now=Date.now(),mv=m&&m.x>now&&m.d?`<span class="mv ${m.d>0?'up':'dn'}">${m.d>0?'▲':'▼'}${Math.abs(m.d)}</span>`:'';
+const cells=S.probs.map(p=>{const c=t.cells[p.l],f=S.flash[t.key+p.l],fc=f&&f.x>now?f.c:'';
+if(c.s=='solved')return`<td class="c ok ${c.fts?'fts':''} ${fc}">${c.fts?'★':''}+${c.n||''}<small>${c.txt}</small></td>`;
+if(c.s=='failed')return`<td class="c fail ${fc}">-${c.n}</td>`;if(c.s=='frozen')return`<td class="c fz">?${c.n||''}</td>`;return'<td class="c mu">.</td>'}).join('');
+const pin=D.pins.includes(t.key);
+return`<tr data-k="${esc(t.key)}"><td class="rk n"><span class="star ${pin?'on':''}" data-a="pin">${pin?'★':'☆'}</span> ${t.rank}${mv}</td><td class="tm" data-a="team"><div>${esc(t.teamName)} ${tagH(t)}</div><small>${esc(t.uni)} · #${t.ur} in univ.</small></td><td class="n">${t.solved}</td><td class="n">${esc(t.pen)}</td>${cells}<td class="mu">${esc(t.award)}</td></tr>`}
+function draw(){
+$('#th').innerHTML='<tr><th class="rk">Rank</th><th class="tm">Team</th><th>=</th><th>Time</th>'+S.probs.map(p=>`<th data-a="ph" data-l="${p.l}" title="Click to filter solved, again to sort fastest">${p.l}${S.pf&&S.pf.l==p.l?(S.pf.m=='solved'?' ✓':' ⏱'):''}</th>`).join('')+'<th>Awards</th></tr>';
+let ts=S.teams.filter(pass);if(S.pf&&S.pf.m=='fast'){const l=S.pf.l;ts=ts.filter(t=>t.cells[l].s=='solved').sort((a,b)=>(a.cells[l].t??1e9)-(b.cells[l].t??1e9))}
+const pins=S.teams.filter(t=>D.pins.includes(t.key)),w=4+S.probs.length+1;
+$('#tb').innerHTML=(pins.length?`<tr class="lbl"><td colspan="${w}">Pinned teams</td></tr>`+pins.map(row).join('')+`<tr class="lbl"><td colspan="${w}">All teams</td></tr>`:'')+(ts.map(row).join('')||`<tr><td colspan="${w}" class="mu">No teams match these filters. Clear the search or filters.</td></tr>`);
+$('#cnt').textContent=ts.length+' of '+S.teams.length+' teams';if(S.open)drawer()}
+function drawStatic(){
+$('#strip').innerHTML=S.probs.map(p=>{let s=0,a=0;S.teams.forEach(t=>{const c=t.cells[p.l];if(c.s=='solved')s++;if(c.s!='untried')a++});const pc=a?Math.round(100*s/a):0;
+return`<div class="pc"><b>${p.l}</b> <span class="mono">${s} solved · ${pc}%</span><div class="pb"><i style="width:${pc}%"></i></div><span class="mu">${p.fts?esc(p.fts.teamName)+' '+p.fts.cells[p.l].txt:'No solve yet'}</span></div>`}).join('');
+const cnt={};S.teams.forEach(t=>cnt[t.uni]=(cnt[t.uni]||0)+1);const f=$('#uq').value.toLowerCase();
+$('#ul').innerHTML=Object.keys(cnt).filter(u=>u.toLowerCase().includes(f)).sort().map(u=>`<label><input type="checkbox" data-u="${esc(u)}" ${S.unis.has(u)?'checked':''}>${esc(u||'(none)')} (${cnt[u]})</label>`).join('');
+$('#aw').innerHTML=['All','Qualified (Q)','Gold','Silver','Bronze','First-to-Solve'].map(a=>`<button class="pill ${S.aw==a?'on':''}" data-a="aw" data-v="${a}">${a}</button>`).join(' ');
+$('#tg').innerHTML=D.tags.map(x=>`<button class="pill ${S.tag==x.id?'on':''}" data-a="tagf" data-v="${x.id}" style="border-color:${x.color}">${esc(x.name)}</button>`).join(' ')}
+function drawer(){const t=S.teams.find(x=>x.key==S.open);if(!t){$('#drawer').classList.remove('open');return}
+const sv=S.probs.map(p=>({p:p.l,c:t.cells[p.l]})).filter(x=>x.c.s=='solved').sort((a,b)=>(a.c.t??1e9)-(b.c.t??1e9));
+const base=sv.reduce((a,x)=>a+Math.floor(x.c.t||0),0),fl=sv.reduce((a,x)=>a+20*x.c.n,0);
+$('#drawer').innerHTML=`<button data-a="dclose" style="float:right">Close</button><h3 style="margin:0">${esc(t.teamName)}</h3><div class="mu">${esc(t.uni)} · rank ${t.rank} · #${t.ur} in university</div><div class="mu">${esc(t.members.join(', '))}</div>
+<h4>Solve timeline</h4>${sv.map(x=>`<div class="tl"><b>${x.p}${x.c.fts?' ★':''}</b><span class="mono">${x.c.txt||'?'}${x.c.n?' (+'+x.c.n+' wrong)':''}</span></div>`).join('')||'<span class="mu">Nothing solved yet.</span>'}
+<h4>Penalty breakdown</h4><div class="mono">Solve times ${base} + wrong attempts ${fl/20}×20 = ${base+fl}<br><span class="mu">Official: ${esc(t.pen)}</span></div>
+<h4>Tags</h4><div>${D.tags.map(x=>{const on=(D.ta[t.key]||[]).includes(x.id);return`<button class="pill ${on?'on':''}" data-a="tagt" data-v="${x.id}" style="border-color:${x.color}">${esc(x.name)}</button>`}).join(' ')}</div>
+<p><input type="text" id="nt" placeholder="New tag" style="width:120px"> <input type="color" id="nc" value="#8b5cf6" style="width:40px;padding:0"> <button data-a="addtag">Add</button></p>
+<button data-a="tagu">Apply selected tags to all of ${esc(t.uni||'this team')}</button>`;$('#drawer').classList.add('open')}
+// ---------- events ----------
+const A={refresh:load,pause(){S.paused=!S.paused;$('#pb').textContent=S.paused?'Resume':'Pause';$('#hd').classList.toggle('paused',S.paused);S.next=Date.now()+2e4},
+theme(){D.theme=D.theme=='dark'?'light':'dark';document.documentElement.dataset.theme=D.theme;save()},
+settings(){$('#s-url').value=D.url;$('#s-px').value=D.proxy;$('#m-set').classList.add('open')},
+saveset(){D.url=$('#s-url').value.trim()||URL0;D.proxy=$('#s-px').value.trim();save();A.close();load()},
+paste(){$('#m-paste').classList.add('open')},close(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))},
+loadpaste(){try{ingest($('#p-ta').value,'paste');$('#msg').textContent='';A.close();S.paused=true;$('#pb').textContent='Resume'}catch(e){$('#msg').textContent='Could not parse pasted HTML: '+e.message}},
+aw(v){S.aw=v;drawStatic();draw()},tagf(v){S.tag=S.tag==v?'':v;drawStatic();draw()},
+ph(v,e){const l=e.target.dataset.l,p=S.pf;S.pf=!p||p.l!=l?{l,m:'solved'}:p.m=='solved'?{l,m:'fast'}:null;draw()},
+pin(v,e){const k=e.target.closest('tr').dataset.k,i=D.pins.indexOf(k);i<0?D.pins.push(k):D.pins.splice(i,1);save();draw();e.stopPropagation()},
+team(v,e){S.open=e.target.closest('tr').dataset.k;drawer()},dclose(){S.open=null;$('#drawer').classList.remove('open')},
+tagt(v){const a=D.ta[S.open]=D.ta[S.open]||[],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);save();drawStatic();draw()},
+addtag(){const n=$('#nt').value.trim();if(!n)return;D.tags.push({id:'t'+Date.now(),name:n,color:$('#nc').value});save();drawStatic();drawer()},
+tagu(){const t=S.teams.find(x=>x.key==S.open),ids=D.ta[S.open]||[];S.teams.filter(x=>x.uni==t.uni).forEach(x=>D.ta[x.key]=[...new Set([...(D.ta[x.key]||[]),...ids])]);save();draw()},
+export(){const b=new Blob([JSON.stringify({tags:D.tags,ta:D.ta,pins:D.pins},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nerc-tags.json';a.click()}};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;e.target.dataset.l||0;A[el.dataset.a]&&A[el.dataset.a](el.dataset.v,{target:e.target.closest('th')||e.target,stopPropagation:()=>e.stopPropagation()})});
+$('#q').oninput=e=>{S.q=e.target.value;draw()};$('#uq').oninput=drawStatic;
+$('#mn').oninput=e=>{S.min=+e.target.value||0;draw()};$('#mx').oninput=e=>{S.max=e.target.value===''?99:+e.target.value;draw()};
+$('#ul').onchange=e=>{const u=e.target.dataset.u;e.target.checked?S.unis.add(u):S.unis.delete(u);draw()};
+$('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());D.tags=j.tags||D.tags;D.ta=j.ta||{};D.pins=j.pins||[];save();drawStatic();draw()}catch{$('#msg').textContent='That file is not a valid tags export.'}};
+$('#p-file').onchange=async e=>{$('#p-ta').value=await e.target.files[0].text()};
+setInterval(()=>{const r=Math.max(0,S.next-Date.now());$('#cd').textContent=S.paused?'paused':Math.ceil(r/1000)+'s';$('#ring').style.strokeDashoffset=56.5*(1-(S.paused?1:r/2e4));if(!S.paused&&r<=0)load()},250);
+ingest(sample());S.next=Date.now()+1500;
+</script></body></html>
